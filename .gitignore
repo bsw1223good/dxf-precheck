@@ -1,0 +1,4 @@
+node_modules/
+gpt_review_*.txt
+.DS_Store
+__pycache__/
