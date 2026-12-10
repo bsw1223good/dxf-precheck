@@ -73,6 +73,7 @@ a{color:var(--accent)}
       <p>Writes a new ASCII DXF (R12) that most laser programs read: everything flattened to Z = 0, blocks expanded, exact and fully overlapping duplicate straight lines removed, line ends closer than the gap tolerance joined, and shapes whose ends meet within the tolerance closed. Every layer is cleaned separately, so cut and engrave layers are never merged; where three or more line ends meet, nothing is joined. Lines, arcs, circles and polylines are copied; other objects (text, hatches, splines, images …) are left out and listed below. Drawings with stretched (unequally scaled) arcs or circles, or objects in tilted planes, are not changed; the page says why. Your original file is not changed. Always check the cleaned copy in your laser software before cutting.</p>
       <div class="row"><label for="tol" style="margin:0">Gap tolerance (drawing units)</label><input id="tol" type="number" min="0.0001" max="10" step="0.001" value="0.01" style="width:8em;font-size:15px;padding:6px"><button id="fix" type="button">Clean and show changes</button></div>
       <div id="fixout"></div>
+      <p style="font-size:14px;color:var(--muted);margin-bottom:0">Many files? <a href="https://bswizzle0.gumroad.com/l/zjoudr">DXF Batch Clean</a> ($4.99, offline HTML file) does the same cleaning for a whole folder at once and gives you one ZIP with a report.csv.</p>
     </div>
   </div>
   <footer>
