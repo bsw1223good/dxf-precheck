@@ -69,6 +69,11 @@ a{color:var(--accent)}
     <div class="card" id="find"></div>
     <h2>Layers</h2>
     <div class="card"><pre id="layers"></pre></div>
+    <div class="card" id="fixcard" hidden><h2 style="margin-top:0">Make a cleaned copy (free)</h2>
+      <p>Writes a new ASCII DXF (R12) that most laser programs read: everything flattened to Z = 0, blocks expanded, exact and fully overlapping duplicate straight lines removed, line ends closer than the gap tolerance joined, and shapes whose ends meet within the tolerance closed. Every layer is cleaned separately, so cut and engrave layers are never merged; where three or more line ends meet, nothing is joined. Lines, arcs, circles and polylines are copied; other objects (text, hatches, splines, images …) are left out and listed below. Drawings with stretched (unequally scaled) arcs or circles, or objects in tilted planes, are not changed; the page says why. Your original file is not changed. Always check the cleaned copy in your laser software before cutting.</p>
+      <div class="row"><label for="tol" style="margin:0">Gap tolerance (drawing units)</label><input id="tol" type="number" min="0.0001" max="10" step="0.001" value="0.01" style="width:8em;font-size:15px;padding:6px"><button id="fix" type="button">Clean and show changes</button></div>
+      <div id="fixout"></div>
+    </div>
   </div>
   <footer>
     <p>This is a limited DXF diagnostic, not a complete CAD geometry parser. It checks selected model-space entity records and does not expand block references or reconstruct all curved and 3D geometry. Duplicate-line checks cover supported straight LINE entities; gap and short-segment checks cover supported polyline geometry. Other overlapping paths, disconnected shapes and import problems may not be detected. Coordinate bounds may differ from the actual drawing size, particularly for curves, block references and unsupported geometry. Gap and segment checks use 0.01 drawing units. ASCII DXF only. Free and open source (MIT) — <a href="https://github.com/bsw1223good/dxf-precheck" rel="noopener">source and issues</a>.</p>

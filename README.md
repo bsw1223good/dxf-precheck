@@ -14,6 +14,10 @@ Typical symptoms it helps explain: the DXF imports but nothing shows up, lines l
 - Non-zero Z coordinates, missing units, drawings far from the origin, zero size
 - Potential duplicate straight lines, open polylines that almost close, very short straight segments (0.01 drawing units)
 
+## Cleaned copy (free)
+
+After a file is checked, the page can write a cleaned ASCII DXF (R12) copy (`repair.js`): per layer and colour, it flattens to Z = 0, expands blocks, removes exact and fully overlapping duplicate straight lines, joins line ends within a gap tolerance where exactly two ends meet, and closes such loops. Objects on hidden or frozen layers are left out; text, hatches, splines, images and 3D objects are listed instead of copied; stretched arcs/circles, tilted objects and true colours are reported and left unchanged. The original units are shown because R12 has no unit field. Results are compared with the originals using ezdxf in `test_repair.mjs` (`PY=<python with ezdxf> node test_repair.mjs`).
+
 ## Limits
 This is a limited DXF diagnostic, not a complete CAD geometry parser. It checks selected model-space entity records and does not expand block references or reconstruct all curved and 3D geometry. Duplicate-line checks cover supported straight LINE entities; gap and short-segment checks cover supported polyline geometry. Other overlapping paths, disconnected shapes and import problems may not be detected.
 

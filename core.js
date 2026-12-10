@@ -34,27 +34,32 @@ function pairs(text) {
   return out;
 }
 
+// shared decoder (checker, cleaner and batch tool): DWG/binary refused; DXF before 2007 uses the declared code page
+// (only ANSI_1252 supported for non-ASCII), 2007+ must be valid UTF-8
+export function decodeDxf(input) {
+  if (isDwg(input)) return { error: "This is a DWG file, not DXF. Many laser programs (including LightBurn) do not open DWG. Save or export it as DXF (ASCII) in your CAD program." };
+  if (isBinaryDxf(input)) return { error: "This is a binary DXF. This tool reads ASCII DXF only, and some laser programs also import only ASCII DXF. If the file does not import, try saving it as ASCII DXF." };
+  const pre = latin(input);
+  const hv = (name) => { const m = pre.match(new RegExp("\\" + name + "\\s*\\r?\\n\\s*\\d+\\s*\\r?\\n([^\\r\\n]*)")); return m ? m[1].trim() : undefined; };
+  const ver = hv("$ACADVER"), cp = hv("$DWGCODEPAGE");
+  const UNSUPPORTED = "This DXF uses an unsupported text encoding. To avoid incorrect layer information, export it again as a UTF-8 text DXF in your CAD program.";
+  if (!input.some((x) => x >= 0x80)) return { text: pre };
+  if (OLD_VERSIONS.has(ver)) {
+    if ((cp || "").toUpperCase() !== "ANSI_1252") return { error: UNSUPPORTED };
+    return { text: new TextDecoder("windows-1252").decode(input), legacy: true };
+  }
+  try { return { text: new TextDecoder("utf-8", { fatal: true }).decode(input) }; } catch { return { error: UNSUPPORTED }; }
+}
+
 export function analyze(input, opts = {}) {
   const tol = opts.gapTol ?? 0.01, shortTol = opts.shortTol ?? 0.01;
   const res = { ok: false, findings: [], info: Object.create(null), counts: new Map(), layers: new Map() };
   const add = (sev, msg, n) => res.findings.push({ sev, msg, n });
   let text = typeof input === "string" ? input : null;
   if (input instanceof Uint8Array) {
-    if (isDwg(input)) { add("danger", "This is a DWG file, not DXF. Many laser programs (including LightBurn) do not open DWG. Save or export it as DXF (ASCII) in your CAD program."); return res; }
-    if (isBinaryDxf(input)) { add("danger", "This is a binary DXF. This checker reads ASCII DXF only, and some laser programs also import only ASCII DXF. If the file does not import, try saving it as ASCII DXF."); return res; }
-    // choose the decoder from the header before decoding: DXF before 2007 uses the declared code page, 2007+ uses UTF-8
-    const pre = latin(input);
-    const hv = (name) => { const m = pre.match(new RegExp("\\" + name + "\\s*\\r?\\n\\s*\\d+\\s*\\r?\\n([^\\r\\n]*)")); return m ? m[1].trim() : undefined; };
-    const ver = hv("$ACADVER"), cp = hv("$DWGCODEPAGE");
-    const hasHigh = input.some((x) => x >= 0x80);
-    const UNSUPPORTED = "This DXF uses an unsupported text encoding. To avoid incorrect layer information, export it again as a UTF-8 text DXF in your CAD program.";
-    if (!hasHigh) text = pre;
-    else if (OLD_VERSIONS.has(ver)) {
-      if ((cp || "").toUpperCase() !== "ANSI_1252") { add("danger", UNSUPPORTED); return res; }
-      text = new TextDecoder("windows-1252").decode(input); res.info.legacyEncoding = true;
-    } else {
-      try { text = new TextDecoder("utf-8", { fatal: true }).decode(input); } catch { add("danger", UNSUPPORTED); return res; }
-    }
+    const d = decodeDxf(input);
+    if (d.error) { add("danger", d.error); return res; }
+    text = d.text; if (d.legacy) res.info.legacyEncoding = true;
   }
   if (!text || !text.trim()) { add("danger", "The file is empty."); return res; }
   let p;
