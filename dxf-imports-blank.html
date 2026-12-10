@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>DXF imports blank in LightBurn? 9 troubleshooting checks</title>
+<meta name="description" content="DXF imports blank, has missing parts, or cuts twice in LightBurn? Check units, layers, blocks and duplicate lines with a free browser-based DXF tool.">
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--ink:#16181d;--muted:#5b6270;--line:#e3e6ec;--accent:#0b6bcb;--code:#f1f3f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#171a21;--ink:#e8eaef;--muted:#a3aab8;--line:#2a2f3a;--accent:#7cbcff;--code:#11141a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:28px;line-height:1.25;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 24px}
+h2{font-size:19px;margin:28px 0 8px}
+a{color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0}
+code{background:var(--code);border:1px solid var(--line);border-radius:5px;padding:0 5px;font:14px ui-monospace,Menlo,Consolas,monospace}
+.cta{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:8px}
+@media (prefers-color-scheme:dark){.cta{color:#0b1220}}
+.foot{color:var(--muted);font-size:14px;margin-top:40px;border-top:1px solid var(--line);padding-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>DXF imports blank in LightBurn? 9 troubleshooting checks</h1>
+
+<p class="sub">A DXF can import with nothing visible, with parts missing, or with lines that get cut twice. Below are nine possible causes and troubleshooting checks, starting with simple visibility and scale issues.</p>
+
+<div class="card">
+<strong>Check your DXF before importing:</strong> the free <a href="./">DXF pre-check</a> flags selected issues related to the checks below. It is a limited diagnostic, not a complete CAD geometry parser. Files are processed locally in your browser without being uploaded or modified.<br><br>
+<a class="cta" href="./">Open the DXF pre-check</a>
+</div>
+
+<h2>1. The drawing is far from the origin or very small</h2>
+
+<p>The geometry may have imported successfully but be outside the visible area or too small to see clearly. In LightBurn, use Window &gt; Frame Selection to bring the geometry into view. Automatic selection after import depends on the Select Imported Shapes setting. Check the drawing's position, dimensions and units.</p>
+
+<p>The pre-check reports coordinate bounds, but these may differ from the actual drawing size, especially for curves, block references and unsupported geometry.</p>
+
+<h2>2. Missing or wrong units</h2>
+
+<p>If the DXF does not specify units, the importing software may use a default or user-selected unit setting. If a drawing intended to be in inches is interpreted as millimeters, its dimensions become 1/25.4 of the intended size. A 1-inch part would appear as 1 mm instead of 25.4 mm.</p>
+
+<p>Check the DXF import units in LightBurn and verify a known dimension after importing. The cleaned R12 copy does not contain the modern DXF unit setting. Use the original drawing's intended units when importing it.</p>
+
+<h2>3. It is a binary DXF or actually a DWG</h2>
+
+<p>Some laser software may not support binary DXF files or native DWG files. Renaming a DWG file to .dxf does not convert it.</p>
+
+<p>Re-export a copy as ASCII DXF using a version supported by your laser software. If import problems persist, try DXF 2000 or R12 and compare the exported geometry with the original. Older DXF versions may not preserve every feature.</p>
+
+<p>The pre-check detects and reports binary DXF and DWG files, but it analyzes ASCII DXF only.</p>
+
+<h2>4. Objects are on turned-off or frozen layers</h2>
+
+<p>Objects on turned-off or frozen layers may be skipped or imported differently depending on the software. Turn on and thaw only the layers containing geometry you intend to cut or engrave before exporting.</p>
+
+<p>The pre-check reports objects on turned-off or frozen layers. The optional cleaned copy leaves those objects out.</p>
+
+<h2>5. Gray CAD colors that are hard to see</h2>
+
+<p>In the standard AutoCAD Color Index (ACI) palette, colors 8, 9 and 250–255 represent grayscale colors. Depending on the background and the importing software's color palette, some of these colors may be difficult to see.</p>
+
+<p>If necessary, assign a more visible color in CAD, then verify the resulting layer assignments and cut settings after import. LightBurn uses imported colors when assigning objects to layers.</p>
+
+<h2>6. The model space is empty or geometry is inside blocks</h2>
+
+<p>A drawing may appear on a paper-space layout while model space contains no usable geometry. Geometry may also exist in block definitions that have not been inserted into model space.</p>
+
+<p>Make sure the intended geometry exists in model space. Insert the required blocks and, if necessary, explode supported block references on a working copy before exporting.</p>
+
+<p>The pre-check reports block references but does not expand them during diagnosis. The optional cleaned copy can expand supported block references.</p>
+
+<h2>7. Objects that may not import as expected</h2>
+
+<p>Some DXF entity types, including 3D objects, proxy objects, images, hatches, dimensions, text and splines, may be skipped, simplified or imported differently depending on the software and import settings.</p>
+
+<p>Where appropriate, use your CAD program to convert the intended geometry into supported 2D paths. Extract the required 2D outlines from 3D objects and trace raster images separately if vector paths are needed.</p>
+
+<p>The pre-check flags selected risky or unsupported entity types. Text, hatches, splines, images and 3D objects are reported rather than copied into the cleaned DXF.</p>
+
+<h2>8. Duplicate lines may cause extra cutting passes</h2>
+
+<p>Duplicate lines stacked on top of each other may look like a single line but can cause extra cutting passes and excessive burning. Remove unwanted duplicates in CAD or use LightBurn's Delete Duplicates tool.</p>
+
+<p>The diagnostic flags potential duplicates among supported straight LINE entities. The optional cleaned copy removes exact and fully overlapping duplicate straight lines within the same layer and color. Other overlapping paths may not be detected or removed.</p>
+
+<h2>9. Shapes are not closed</h2>
+
+<p>Open contours cannot be filled in LightBurn's Fill or Offset Fill modes, and some other operations also require closed shapes.</p>
+
+<p>The pre-check flags supported open polylines whose ends nearly meet. The optional cleaned copy can join eligible line endpoints within a gap tolerance when exactly two ends meet within the same layer and color.</p>
+
+<p>This can close some loops, but it does not guarantee that every contour will be closed or that every intended connection will be made.</p>
+
+<div class="card">
+<strong>Important limits of the cleaned copy</strong>
+
+<p>The optional cleaned ASCII DXF (R12) is a separate file, not a complete reconstruction of the original drawing. Unsupported geometry may be omitted, and other geometry may remain unchanged. Keep your original file.</p>
+
+<p>Always verify the geometry, dimensions, units, layer assignments and cutting paths in your laser software before cutting. Successful import and cutting are not guaranteed.</p>
+</div>
+
+<p class="foot">Independent guide; not affiliated with LightBurn Software or Autodesk.</p>
+</div>
+</body>
+</html>
