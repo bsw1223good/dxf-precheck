@@ -36,7 +36,7 @@ function pairs(text) {
   const out = [];
   for (let i = 0; i < lines.length; i += 2) {
     const code = lines[i].trim();
-    if (!/^-?\d+$/.test(code)) bad(`Line ${i + 1}: expected a group code.`);
+    if (!/^-?\d+$/.test(code)) bad(`Line ${i + 1}: expected a group code. This does not look like a valid ASCII DXF file.`);
     out.push([+code, lines[i + 1]]);
   }
   return out;
@@ -88,7 +88,7 @@ function sections(p) {
       i = j;
     }
   }
-  if (!s.ENTITIES) bad("The file has no ENTITIES section.");
+  if (!s.ENTITIES) bad("The file has no ENTITIES section, so there is nothing to clean. It may be empty or damaged.");
   return s;
 }
 
@@ -203,7 +203,7 @@ export function readGeometry(text) {
   function walk(list, m, depth, layerOverride, colorOverride) {
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
-      if (opt(e, 67, 0) === 1) continue; // paper space
+      if (opt(e, 67, 0) === 1) { skip("PAPER-SPACE OBJECT"); continue; } // paper space: not copied, but listed
       if (++expanded > LIMITS.maxExpanded) bad("The drawing has too many objects for this tool.");
       const own = str(e, 8, "0");
       const layerName = layerOverride && own === "0" ? layerOverride : own;
@@ -633,8 +633,8 @@ export function repair(text, { gapTol = 0.01 } = {}) {
     const j = join(d.segs, gapTol, dupTol, cell);
     joins += j.joins;
     junctions += j.junctions;
-    paths.push(...j.paths);
-    circles.push(...j.circles);
+    for (const x of j.paths) paths.push(x); // no spread: a huge array would overflow the call stack
+    for (const x of j.circles) circles.push(x);
   }
   const keys = [...new Set(segs.filter((x) => !tiny.has(x)).map((x) => x.layer))];
   const { map: byName, renamed } = layerNames(keys.map((k) => layerDisplay.get(k)));
