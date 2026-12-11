@@ -175,6 +175,10 @@ export function readGeometry(text) {
     skipped = new Map();
   let expanded = 0;
   const skip = (t) => skipped.set(t, (skipped.get(t) || 0) + 1);
+  // other layouts keep their objects in *Paper_Space<n> blocks: never copied, but counted like other paper-space objects
+  for (const [name, b] of blocks)
+    if (/^\*paper_space/i.test(name))
+      for (const e of b.ents) if (!["VERTEX", "SEQEND", "ATTRIB"].includes(e.type)) skip("PAPER-SPACE OBJECT");
   const check = (pt) => {
     if (!(Math.abs(pt[0]) <= LIMITS.maxCoord && Math.abs(pt[1]) <= LIMITS.maxCoord))
       bad("The drawing has coordinates too far from the origin for this tool.");
@@ -200,10 +204,23 @@ export function readGeometry(text) {
       );
   };
   // colour: 256 = BYLAYER (null), 0 = BYBLOCK (inherits the inserting block's colour), 1..255 = explicit
-  function walk(list, m, depth, layerOverride, colorOverride) {
+  // index of the last record that belongs to list[i]: VERTEX.. SEQEND after a POLYLINE, ATTRIB.. SEQEND after an INSERT
+  const ownedEnd = (list, i) => {
+    let j = i;
+    const t = list[i].type;
+    const sub = t === "POLYLINE" ? "VERTEX" : t === "INSERT" ? "ATTRIB" : null;
+    if (!sub) return j;
+    // an INSERT owns following records only when ATTRIBs follow, or when it is flagged "attributes follow" (66 = 1)
+    if (t === "INSERT" && !(j + 1 < list.length && (list[j + 1].type === "ATTRIB" || (list[j + 1].type === "SEQEND" && opt(list[i], 66, 0) === 1)))) return j;
+    while (j + 1 < list.length && list[j + 1].type === sub) j++;
+    if (j + 1 < list.length && list[j + 1].type === "SEQEND") j++;
+    return j;
+  };
+  // attached: upper-case tags of the ATTRIBs attached to the INSERT whose block is being walked
+  function walk(list, m, depth, layerOverride, colorOverride, attached = null) {
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
-      if (opt(e, 67, 0) === 1) { skip("PAPER-SPACE OBJECT"); continue; } // paper space: not copied, but listed
+      if (opt(e, 67, 0) === 1) { skip("PAPER-SPACE OBJECT"); i = ownedEnd(list, i); continue; } // paper space: not copied, but listed (one per object)
       if (++expanded > LIMITS.maxExpanded) bad("The drawing has too many objects for this tool.");
       const own = str(e, 8, "0");
       const layerName = layerOverride && own === "0" ? layerOverride : own;
@@ -219,7 +236,7 @@ export function readGeometry(text) {
       if ((hiddenLayers.has(layer) || rawC < 0) && e.type !== "VERTEX" && e.type !== "SEQEND") {
         const lbl = layerDisplay.get(layer);
         hiddenLeftOut.set(lbl, (hiddenLeftOut.get(lbl) || 0) + 1);
-        if (e.type === "POLYLINE") while (i + 1 < list.length && (list[i + 1].type === "VERTEX" || list[i + 1].type === "SEQEND")) i++;
+        i = ownedEnd(list, i);
         continue;
       }
       switch (e.type) {
@@ -283,6 +300,11 @@ export function readGeometry(text) {
           break;
         }
         case "INSERT": {
+          // attribute values (ATTRIB) are text: not copied, but listed; their SEQEND belongs to this INSERT
+          const end = ownedEnd(list, i);
+          const tags = new Set();
+          for (let k = i + 1; k <= end; k++) if (list[k].type === "ATTRIB") { skip("ATTRIB"); tags.add(str(list[k], 2, "").toUpperCase()); }
+          i = end;
           const b = blocks.get(str(e, 2));
           if (!b) {
             skip("INSERT (missing block)");
@@ -309,7 +331,7 @@ export function readGeometry(text) {
               const toBase = [1, 0, -b.base[0], 0, 1, -b.base[1]];
               // children with BYBLOCK colour take the INSERT's actual colour: explicit, inherited, or (BYLAYER)
               // the colour of the INSERT's own layer
-              walk(b.ents, mul(m, mul(o, mul(local, toBase))), depth + 1, layerName, color ?? (layerColors.get(layer) || 7));
+              walk(b.ents, mul(m, mul(o, mul(local, toBase))), depth + 1, layerName, color ?? (layerColors.get(layer) || 7), tags);
             }
           break;
         }
@@ -317,6 +339,15 @@ export function readGeometry(text) {
         case "SEQEND":
           bad(`Unexpected ${e.type} outside a polyline.`);
           break;
+        case "ATTDEF": {
+          // inside a block, an ordinary ATTDEF is only a template (its value is shown by an attached ATTRIB, counted
+          // there); a visible constant ATTDEF (flag 2, not flag 1) is drawn as text, so it is listed unless an attached
+          // ATTRIB with the same tag already was
+          const f = opt(e, 70, 0);
+          if (depth > 0 && !((f & 2) && !(f & 1) && !(attached && attached.has(str(e, 2, "").toUpperCase())))) break;
+          skip(e.type);
+          break;
+        }
         default:
           skip(e.type);
       }

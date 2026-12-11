@@ -1,5 +1,6 @@
 // node test_edges.mjs  — release edge cases requested by the paid-product review (GEO-01..24 subset)
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { repair, RepairError } from "./repair.js";
 const ent = (...e) => `0\nSECTION\n2\nENTITIES\n${e.join("")}0\nENDSEC\n0\nEOF\n`;
 const L = (x1, y1, x2, y2, o = {}) => `0\nLINE\n8\n${o.layer ?? "0"}\n${o.color ? `62\n${o.color}\n` : ""}${o.ps ? "67\n1\n" : ""}10\n${x1}\n20\n${y1}\n30\n${o.z ?? 0}\n11\n${x2}\n21\n${y2}\n31\n${o.z ?? 0}\n`;
@@ -31,6 +32,21 @@ t("GEO-16 tilted circle refused with explanation", () => refuses(ent(C(0, 0, 1, 
 t("GEO-21 paper-space objects not included, and listed as not copied", () => { const r = R(ent(L(0, 0, 10, 0), L(0, 5, 10, 5, { ps: 1 }))).report; assert.equal(r.input.segments, 1); assert.deepEqual(r.input.skipped, { "PAPER-SPACE OBJECT": 1 }); });
 t("GEO-22 self-referencing block refused, no infinite loop", () => refuses(withBlocks(B("A", I("A")), I("A")), /nested too deeply|contain themselves/));
 t("GEO-24 already-clean drawing: nothing removed or joined", () => { const r = R(ent(L(0, 0, 10, 0), L(0, 5, 10, 5))).report; assert.equal(r.joins + r.removed.exactDuplicates + r.removed.overlapped + r.removed.zeroLength, 0); });
+t("GEO-21b objects in other layouts (*Paper_Space blocks) not copied but counted; model-space blocks unaffected", () => { const r = R(withBlocks(B("*Paper_Space0", L(0, 9, 10, 9) + C(5, 5, 2)) + B("*Model_Space", "") + B("P", L(0, 0, 1, 0)), L(0, 0, 10, 0) + L(0, 5, 10, 5, { ps: 1 }) + I("P", { x: 20 }))).report; assert.equal(r.input.segments, 2); assert.deepEqual(r.input.skipped, { "PAPER-SPACE OBJECT": 3 }); });
+const FX = (n) => R(fs.readFileSync(new URL("./fixtures/" + n, import.meta.url), "utf8"));
+t("R4-01a active-layout legacy POLYLINE (3 VERTEX + SEQEND) counted once; other layout line counted (ezdxf file)", () => { const r = FX("r4_A_gpt.dxf").report; assert.equal(r.input.segments, 1); assert.deepEqual(r.input.skipped, { "PAPER-SPACE OBJECT": 2 }); assert.equal(r.output.openPaths, 1); });
+t("R4-01b inactive-layout legacy POLYLINE counted once", () => { assert.deepEqual(FX("r4_B_inactive_poly.dxf").report.input.skipped, { "PAPER-SPACE OBJECT": 1 }); });
+t("R4-01c paper-space INSERTs with ATTRIBs (active + other layout) counted once each", () => { const r = FX("r4_C_ps_insert_attribs.dxf").report; assert.equal(r.input.segments, 1); assert.deepEqual(r.input.skipped, { "PAPER-SPACE OBJECT": 2 }); });
+t("R4-01d mixed model space + three layouts: exact counts, model geometry intact", () => { const r = FX("r4_E_mixed.dxf").report; assert.equal(r.input.segments, 3); assert.deepEqual(r.input.skipped, { "PAPER-SPACE OBJECT": 5 }); });
+t("R4-03 model-space INSERT with ATTRIBs is processed (was refused: SEQEND), attribute text listed, ATTDEF in block not listed", () => { const x = FX("r4_D_ms_insert_attribs.dxf"); assert.equal(x.report.input.segments, 1); assert.deepEqual(x.report.input.skipped, { ATTRIB: 2 }); assert.equal(x.report.output.openPaths, 1); });
+t("R4-03b hidden-layer INSERT with ATTRIBs and hidden POLYLINE: left out and listed, no error", () => { const r = FX("r4_F_hidden_insert_attribs.dxf").report; assert.equal(r.input.segments, 2); assert.deepEqual(r.input.skipped, {}); assert.deepEqual(r.hiddenLayersLeftOut, { HID: 2 }); });
+t("R4-03c INSERT flagged attributes-follow (66=1) with no ATTRIB, just SEQEND: processed, not refused", () => { const r = R(withBlocks(B("S", L(0, 0, 1, 0)), I("S", { x: 5 }).replace("0\nINSERT\n", "0\nINSERT\n66\n1\n") + "0\nSEQEND\n8\n0\n")).report; assert.equal(r.input.segments, 1); assert.deepEqual(r.input.skipped, {}); });
+t("R4-03d stray SEQEND after a normal INSERT (no 66 flag) is still refused", () => refuses(withBlocks(B("S", L(0, 0, 1, 0)), I("S") + "0\nSEQEND\n8\n0\n"), /Unexpected SEQEND/));
+t("R5-01a ordinary ATTDEF templates + two attached ATTRIBs: 2 ATTRIB only", () => { const r = FX("r5_G1_ordinary_attdef_2attrib.dxf").report; assert.equal(r.input.segments, 2); assert.deepEqual(r.input.skipped, { ATTRIB: 2 }); });
+t("R5-01b visible constant ATTDEF in block, no ATTRIB: listed as 1 ATTDEF", () => { assert.deepEqual(FX("r5_G2_const_attdef.dxf").report.input.skipped, { ATTDEF: 1 }); });
+t("R5-01c constant ATTDEF with matching attached ATTRIB: one omission, not two", () => { assert.deepEqual(FX("r5_G3_const_attdef_matching_attrib.dxf").report.input.skipped, { ATTRIB: 1 }); });
+t("R5-01d top-level ATTDEF: 1 ATTDEF", () => { const r = FX("r5_G4_toplevel_attdef.dxf").report; assert.equal(r.input.segments, 1); assert.deepEqual(r.input.skipped, { ATTDEF: 1 }); });
+t("R5-01e invisible constant ATTDEF in block (not drawn): not listed", () => { assert.deepEqual(FX("r5_G5_invisible_const_attdef.dxf").report.input.skipped, {}); });
 t("Z coordinates dropped in output", () => { const r = R(ent(L(0, 0, 10, 0, { z: 7 }))); assert.doesNotMatch(r.dxf, /\n30\r?\n7/); });
 t("output header has no drawing-unit field (R12) — units must be chosen on import", () => { const r = R(ent(L(0, 0, 10, 0))); assert.doesNotMatch(r.dxf, /INSUNITS/); });
 t("TEXT-only drawing: valid empty output, TEXT reported", () => { const r = R(ent("0\nTEXT\n8\n0\n10\n0\n20\n0\n40\n1\n1\nHi\n")).report; assert.equal(r.input.segments, 0); assert.deepEqual(r.input.skipped, { TEXT: 1 }); });
