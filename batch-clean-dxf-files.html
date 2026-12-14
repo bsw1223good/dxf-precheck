@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>How to Batch Clean DXF Files for Laser Cutting</title>
+<meta name="description" content="Learn how to batch clean DXF files before laser cutting, remove duplicate lines, join small gaps and check drawings before importing into LightBurn.">
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--ink:#16181d;--muted:#5b6270;--line:#e3e6ec;--accent:#0b6bcb;--code:#f1f3f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#171a21;--ink:#e8eaef;--muted:#a3aab8;--line:#2a2f3a;--accent:#7cbcff;--code:#11141a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:28px;line-height:1.25;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 24px}
+h2{font-size:19px;margin:28px 0 8px}
+a{color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0}
+code{background:var(--code);border:1px solid var(--line);border-radius:5px;padding:0 5px;font:14px ui-monospace,Menlo,Consolas,monospace}
+.cta{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:8px}
+@media (prefers-color-scheme:dark){.cta{color:#0b1220}}
+.foot{color:var(--muted);font-size:14px;margin-top:40px;border-top:1px solid var(--line);padding-top:14px}
+</style>
+<body>
+<div class="wrap">
+<h1>How to clean multiple DXF files before laser cutting</h1>
+
+<p class="sub">When you prepare a folder of DXF drawings for a laser, the same problems tend to repeat in every file: duplicate lines that get cut twice, line ends that almost meet, and objects your laser software cannot use. Fixing them one drawing at a time takes a while. Here is a repeatable workflow.</p>
+
+<h2>For one drawing</h2>
+
+<p>LightBurn includes tools such as Delete Duplicates and Select Open Shapes, which may be enough when you only have one drawing to inspect.</p>
+
+<p>The free <a href="./">DXF pre-check</a> reports selected problems (duplicate lines, almost-closed shapes, hidden or frozen layers, units, binary DXF or DWG files) and can save a cleaned copy of one file. It runs locally in your browser; the file is not uploaded.</p>
+
+<h2>For many drawings: a repeatable workflow</h2>
+
+<ol>
+<li><strong>Keep the originals unchanged.</strong> Work on copies, or use a tool that writes new files.</li>
+<li><strong>Save as ASCII DXF.</strong> Binary DXF and DWG files usually have to be re-exported from CAD first. Renaming a DWG to .dxf does not convert it.</li>
+<li><strong>Group drawings by unit.</strong> A gap tolerance such as 0.05 means 0.05 mm in a millimetre drawing but 0.05 inch in an inch drawing, so process drawings with different units separately.</li>
+<li><strong>Choose a small gap tolerance.</strong> Start small and check the result; a large tolerance can join ends that should stay apart.</li>
+<li><strong>Clean, then read the report.</strong> Look at what was removed, joined, skipped or left out, file by file.</li>
+<li><strong>Check each result in your laser software</strong> before cutting: size, units, layers and cut settings.</li>
+</ol>
+
+<p>Automated cleanup does not make a drawing production-ready on its own. Unsupported objects may be left out, and not every gap or overlap is found.</p>
+
+<div class="card">
+<strong>Batch option:</strong> <a href="https://bswizzle0.gumroad.com/l/zjoudr">DXF Batch Clean</a> (one-time purchase, no subscription) is an offline HTML file that applies the same kind of cleanup to many DXF files at once and gives you one ZIP with the cleaned files and a single report.csv. It expands supported block references and writes lines, arcs, circles and polylines as 2D ASCII DXF R12 files. It removes exact duplicate straight lines and straight lines fully covered by another line, joins line ends within your tolerance where exactly two ends meet, and preserves separation by layer and indexed (ACI) colour. Text, hatches, splines and paper-space objects are not copied; they are listed in the report. Output was checked on sample drawings with ezdxf and FreeCAD. Try the free single-file pre-check first.
+</div>
+
+<h2>What to check in the report</h2>
+
+<ul>
+<li><strong>Open paths:</strong> check whether paths are intentionally open or need to be closed for filling or closed-contour cutting.</li>
+<li><strong>Unjoined junctions:</strong> places where three or more ends meet are left alone on purpose and need a manual look.</li>
+<li><strong>Objects not copied:</strong> if a file lost text or splines you need, convert them to lines or polylines in CAD and run it again.</li>
+<li><strong>Units:</strong> R12 output does not retain explicit drawing units. Use the original units shown in the report, or confirm them in CAD if they are marked as &ldquo;not specified.&rdquo;</li>
+</ul>
+
+<p class="foot">Not affiliated with LightBurn, xTool or Glowforge. Related: <a href="dxf-imports-blank.html">DXF imports blank in LightBurn? 9 troubleshooting checks</a>.</p>
+</div>
+</body>
+</html>
