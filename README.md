@@ -28,6 +28,14 @@ Coordinate bounds may differ from the actual drawing size, particularly for curv
 - It reports common causes; it does not guarantee that a file will cut correctly. Always preview in your laser software.
 - Not affiliated with LightBurn Software or Autodesk.
 
+## Many files at once
+
+This free pre-check works on one file at a time. For a folder of drawings, see the [batch-cleaning workflow guide](https://bsw1223good.github.io/dxf-precheck/batch-clean-dxf-files.html).
+
+[DXF Batch Clean](https://bswizzle0.gumroad.com/l/zjoudr?utm_source=github&utm_medium=readme&utm_campaign=dxf_precheck) is a separate paid offline utility by the same author that processes multiple DXF files and returns cleaned drawings with a consolidated CSV report. No subscription or file uploads are required.
+
+The pre-check itself remains free and open source.
+
 ## Development
 `node test.mjs` — tests use DXF files built with [ezdxf](https://github.com/mozman/ezdxf) (`fixtures/gen.py`).
 Optional usage statistics are off unless the visitor allows them (see the page footer).
